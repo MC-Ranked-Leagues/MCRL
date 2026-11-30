@@ -174,6 +174,7 @@ async function loadWeekStandings(
         uuid: (await ctx.db.get("players", registration.playerId))?.uuid ?? "",
         name: registration.playerIgn,
         totalPoints: registration.totalPoints,
+        averageTimeMs: registration.averageTimeMs,
         movement: projection
           ? projection.movement
           : (registration.movementStatus ?? null),
@@ -203,6 +204,7 @@ export const getWeekStandings = query({
       uuid: v.string(),
       name: v.string(),
       totalPoints: v.number(),
+      averageTimeMs: v.union(v.number(), v.null()),
       movement: v.union(
         v.literal("promoted"),
         v.literal("demoted"),

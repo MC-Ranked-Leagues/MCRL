@@ -68,6 +68,7 @@ with `rank: null`. Returns `[]` if the competition does not exist.
     "uuid": "069a79f444e94726a5befca90e38aaf5",
     "name": "PlayerOne",
     "totalPoints": 42,
+    "averageTimeMs": 725400,
     "movement": "promoted",
     "currentPercentage": 94.5,
     "averagePercentage": 88.2,
@@ -76,6 +77,8 @@ with `rank: null`. Returns `[]` if the competition does not exist.
 ]
 ```
 
+- `averageTimeMs` is `null` for unranked players (no matches played or only
+  missed matches).
 - `movement` is `"promoted"`, `"demoted"`, `"none"`, or `null`.
 - `projected` is `true` for live weeks (except League 7) before final results
   are published.

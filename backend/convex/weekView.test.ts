@@ -85,3 +85,62 @@ describe("getArchivedResults", () => {
     expect(await getArchivedResults(t, 99)).toBeNull();
   });
 });
+
+describe("getWeekStandings", () => {
+  test("includes averageTimeMs for ranked players and null for unranked players", async () => {
+    const t = convexTest(schema, modules);
+    await createCompetition(t, 1);
+
+    await t.mutation(api.writes.players.registerPlayer, {
+      writerKey,
+      leagueTier: 1,
+      weekNumber: 1,
+      uuid: "alex-uuid",
+      ign: "Alex",
+    });
+    await t.mutation(api.writes.players.registerPlayer, {
+      writerKey,
+      leagueTier: 1,
+      weekNumber: 1,
+      uuid: "blair-uuid",
+      ign: "Blair",
+    });
+
+    await t.mutation(api.writes.matches.importMatchData, {
+      writerKey,
+      leagueTier: 1,
+      weekNumber: 1,
+      matchNumber: 1,
+      rankedMatchId: "ranked-1",
+      results: [
+        {
+          uuid: "alex-uuid",
+          timeMs: 60_000,
+          dnf: false,
+          placement: 1,
+          pointsWon: 10,
+        },
+      ],
+    });
+
+    const standings = await t.query(api.weekView.getWeekStandings, {
+      weekNumber: 1,
+      leagueTier: 1,
+    });
+
+    expect(standings).toMatchObject([
+      {
+        rank: 1,
+        name: "Alex",
+        totalPoints: 10,
+        averageTimeMs: 60_000,
+      },
+      {
+        rank: null,
+        name: "Blair",
+        totalPoints: 0,
+        averageTimeMs: null,
+      },
+    ]);
+  });
+});

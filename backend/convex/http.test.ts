@@ -119,6 +119,7 @@ describe("public HTTP API", () => {
       uuid: "alex-uuid",
       name: "Alex",
       totalPoints: 10,
+      averageTimeMs: 60_000,
     });
     expect(standings[1]).toMatchObject({
       rank: 2,
@@ -126,6 +127,7 @@ describe("public HTTP API", () => {
       uuid: "blair-uuid",
       name: "Blair",
       totalPoints: 7,
+      averageTimeMs: 75_000,
     });
 
     const bad = await t.fetch(
