@@ -22,7 +22,7 @@ test("only hosts can export registrations", async () => {
   ]);
 });
 
-test("ranked exports include retained percentages and Twitch usernames only for streaming registrations", () => {
+test("ranked exports include retained percentages, pronouns, and Twitch usernames only for streaming registrations", () => {
   expect(
     JSON.parse(
       formatRankedRegistrationExport([
@@ -30,6 +30,7 @@ test("ranked exports include retained percentages and Twitch usernames only for 
           ign: "Streamer",
           streaming: true,
           twitch: "streamer_live",
+          pronouns: "she/her",
           percentageHistory: [
             { week: 1, league: 5, percentage: 0 },
             { week: 3, league: 5, percentage: 60.125 },
@@ -40,12 +41,14 @@ test("ranked exports include retained percentages and Twitch usernames only for 
           ign: "PrivatePlayer",
           streaming: false,
           twitch: "private_channel",
+          pronouns: "they/them",
           percentageHistory: [],
         },
         {
           ign: "NoTwitch",
           streaming: false,
           twitch: null,
+          pronouns: null,
           percentageHistory: null,
         },
       ])
@@ -55,18 +58,21 @@ test("ranked exports include retained percentages and Twitch usernames only for 
       ign: "Streamer",
       twitch_username: "streamer_live",
       display_name: "Streamer",
+      pronouns: "she/her",
       history: [0, 60.125, 90],
     },
     {
       ign: "PrivatePlayer",
       twitch_username: "",
       display_name: "PrivatePlayer",
+      pronouns: "they/them",
       history: [],
     },
     {
       ign: "NoTwitch",
       twitch_username: "",
       display_name: "NoTwitch",
+      pronouns: "",
       history: [],
     },
   ]);

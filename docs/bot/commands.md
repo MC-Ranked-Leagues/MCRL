@@ -15,8 +15,9 @@ does not wait for the website.
 
 Use `/signup` in the signup channel, and `/reg` or `/unreg` in your league's
 information or chat channel. Other player commands work in any server channel.
-If you have exactly one league role but no saved account, `/signup`, `/me`, and
-`/twitch` save your linked Ranked account in that league without review.
+If you have exactly one league role but no saved account, `/signup`, `/me`,
+`/twitch`, and `/pronouns` save your linked Ranked account in that league
+without review.
 
 ### `/signup`
 
@@ -48,6 +49,11 @@ Run `/ranked` afterward to check the link.
 
 Save a Twitch username for streaming registrations. Accepts a username,
 `@handle`, or Twitch profile URL.
+
+### `/pronouns [pronouns]`
+
+Save pronouns for registration exports, up to 40 characters on a single line.
+Omit the option to clear saved pronouns.
 
 ### `/reg [streaming]`
 
@@ -85,8 +91,8 @@ in the league's information channel. Only one competition can be active per leag
 
 ### `/list`
 
-Export the current registration list as a `.ranked` file, including saved Twitch
-usernames for streaming registrations.
+Export the current registration list as a `.ranked` file, including saved
+pronouns and saved Twitch usernames for streaming registrations.
 
 ### `/admin_reg user`
 

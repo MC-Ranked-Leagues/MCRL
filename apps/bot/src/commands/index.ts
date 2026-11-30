@@ -24,6 +24,7 @@ import { testMigrateCommand } from "./test-migrate";
 import { meCommand } from "./me";
 import { rankedCommand } from "./ranked";
 import { twitchCommand } from "./twitch";
+import { pronounsCommand } from "./pronouns";
 import { listCommand } from "./list";
 import { linkCommand } from "./link";
 import { setupTicketCommand } from "./setup-ticket";
@@ -37,6 +38,7 @@ export const commands = [
   rankedCommand,
   linkCommand,
   twitchCommand,
+  pronounsCommand,
   signupCommand,
   migrateAccountCommand,
   pingCommand,

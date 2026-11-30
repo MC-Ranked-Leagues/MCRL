@@ -1,4 +1,4 @@
-import { setPlayerTwitchUsername } from "./players";
+import { setPlayerPronouns, setPlayerTwitchUsername } from "./players";
 import { importMatch } from "./matches";
 import { updateLeaderboardMessages } from "../lib/leaderboard-messages";
 import { registerPlayer } from "./registrations";
@@ -138,7 +138,7 @@ test("a stale week blocks forced and repeated advancement", () => {
   expect(getCurrentWeek(input.guildId)).toBe(5);
 });
 
-test("competition exports read the current Twitch username and retained percentages", () => {
+test("competition exports read the current Twitch username, pronouns, and retained percentages", () => {
   startCompetition(input);
   toggleRegistration(input.guildId, 5);
   const active = getActiveCompetition(input.guildId, 5)!;
@@ -176,6 +176,7 @@ test("competition exports read the current Twitch username and retained percenta
       )
     ).toBe(true);
   }
+  expect(setPlayerPronouns(input.guildId, "streamer", "he/him")).toBe(true);
 
   const percentageHistory = [
     { week: 1, league: 5, percentage: 0 },
@@ -192,6 +193,7 @@ test("competition exports read the current Twitch username and retained percenta
       ign: player.ign,
       streaming: player.streaming,
       twitch: player.twitch,
+      pronouns: player.pronouns,
       percentageHistory: player.percentageHistory,
     }))
   ).toEqual([
@@ -199,26 +201,33 @@ test("competition exports read the current Twitch username and retained percenta
       ign: "PrivatePlayer",
       streaming: false,
       twitch: "private_live",
+      pronouns: null,
       percentageHistory: [],
     },
     {
       ign: "Streamer",
       streaming: true,
       twitch: "streamer_live",
+      pronouns: "he/him",
       percentageHistory,
     },
   ]);
   expect(
     setPlayerTwitchUsername(input.guildId, "streamer", "new_channel")
   ).toBe(true);
+  expect(setPlayerPronouns(input.guildId, "streamer", null)).toBe(true);
   expect(
     getCompetitionExport(active.id)!.players.find(
       (player) => player.ign === "Streamer"
-    )?.twitch
-  ).toBe("new_channel");
+    )
+  ).toMatchObject({
+    twitch: "new_channel",
+    pronouns: null,
+  });
   expect(setPlayerTwitchUsername(input.guildId, "missing", "no_account")).toBe(
     false
   );
+  expect(setPlayerPronouns(input.guildId, "missing", "they/them")).toBe(false);
 });
 
 test("finalization rejects unknown competitions, other guilds, and competitions without imported matches", () => {

@@ -34,6 +34,7 @@ export const players = sqliteTable(
     minecraftUuid: text("minecraft_uuid").notNull(),
     ign: text("ign").notNull(),
     twitch: text("twitch"),
+    pronouns: text("pronouns"),
     status: text("status", { enum: ["pending", "active", "rejected"] })
       .notNull()
       .default("active"),

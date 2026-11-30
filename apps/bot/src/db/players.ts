@@ -85,6 +85,26 @@ export function setPlayerTwitchUsername(
   );
 }
 
+export function setPlayerPronouns(
+  guildId: string,
+  discordUserId: string,
+  pronouns: string | null
+): boolean {
+  return (
+    getDatabase()
+      .update(players)
+      .set({ pronouns })
+      .where(
+        and(
+          eq(players.guildId, guildId),
+          eq(players.discordUserId, discordUserId)
+        )
+      )
+      .returning({ id: players.id })
+      .get() !== undefined
+  );
+}
+
 export function assignPlayerLeague(
   guildId: string,
   discordUserId: string,

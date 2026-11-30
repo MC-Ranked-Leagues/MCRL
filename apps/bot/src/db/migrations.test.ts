@@ -51,6 +51,9 @@ test("initial migration creates the bot schema on an empty database", () => {
       sqlite.query("SELECT current_week FROM guilds WHERE id = 'test'").get()
     ).toEqual({ current_week: 1 });
     expect(
+      sqlite.query("SELECT twitch, pronouns FROM players WHERE id = 1").get()
+    ).toEqual({ twitch: null, pronouns: null });
+    expect(
       sqlite
         .query(
           "SELECT has_used_relegate, host_minecraft_uuid FROM competitions WHERE id = 1"

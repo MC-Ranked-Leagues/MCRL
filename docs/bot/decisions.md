@@ -59,10 +59,10 @@ that and handle it manually. Earlier registration snapshots keep the old Discord
 No bulk role import or legacy player-data backfill is required; the rewrite targets
 fresh databases.
 
-When a player with exactly one configured league role uses `/signup`, `/me`, or
-`/twitch` without a saved account, save their linked Ranked account and adopt that
-role as their active league. Do not change an existing account through this path.
-Players without a role use the reviewed signup flow.
+When a player with exactly one configured league role uses `/signup`, `/me`,
+`/twitch`, or `/pronouns` without a saved account, save their linked Ranked
+account and adopt that role as their active league. Do not change an existing
+account through this path. Players without a role use the reviewed signup flow.
 
 Streaming is opt-in per competition. Only streaming registrations include Twitch
 usernames in exports.

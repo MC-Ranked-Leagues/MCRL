@@ -4,6 +4,7 @@ import type { ChatInputCommandInteraction } from "discord.js";
 
 import { guildConfiguration } from "../../config/guilds";
 import { meCommand } from "../../src/commands/me";
+import { pronounsCommand } from "../../src/commands/pronouns";
 import { signupCommand } from "../../src/commands/signup";
 import { twitchCommand } from "../../src/commands/twitch";
 import {
@@ -107,6 +108,21 @@ test("me creates a missing player with one league role", async () => {
   expect((replies.at(-1) as { content: string }).content).toContain(
     "MinecraftName"
   );
+});
+
+test("pronouns creates a missing player with one league role", async () => {
+  const commandInteraction = {
+    ...interaction(),
+    options: { getString: () => "she/they" },
+  } as unknown as ChatInputCommandInteraction<"cached">;
+
+  await pronounsCommand.execute(commandInteraction);
+  expect(getPlayer(guildId, "member")).toMatchObject({
+    leagueNumber: 5,
+    status: "active",
+    pronouns: "she/they",
+  });
+  expect((replies.at(-1) as { content: string }).content).toContain("she/they");
 });
 
 test("no role and conflicting roles do not create a player", async () => {
