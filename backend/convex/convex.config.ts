@@ -3,7 +3,6 @@ import { v } from "convex/values";
 
 const app = defineApp({
   env: {
-    READER_API_KEY: v.string(),
     WRITER_API_KEY: v.string(),
   },
 });

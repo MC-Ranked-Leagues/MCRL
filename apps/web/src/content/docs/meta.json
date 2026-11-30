@@ -1,3 +1,11 @@
 {
-  "pages": ["index", "registration", "rules", "tournaments", "extra", "..."]
+  "pages": [
+    "index",
+    "registration",
+    "rules",
+    "tournaments",
+    "extra",
+    "!api",
+    "..."
+  ]
 }

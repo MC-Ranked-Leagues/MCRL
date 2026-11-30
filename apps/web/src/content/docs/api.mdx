@@ -1,0 +1,192 @@
+---
+title: Public REST API (Alpha)
+description: HTTP endpoints for Ranked Leagues.
+---
+
+<Callout type="warn">
+  This API is in alpha and not intended for general public use yet. Endpoint
+  paths, query parameters, and response shapes may change without notice.
+</Callout>
+
+All endpoints below are public, read-only `GET` routes served from the Convex
+HTTP Actions URL (`https://cautious-ox-332.convex.site`). No API key is required.
+Responses use `Content-Type: application/json` and include
+`Access-Control-Allow-Origin: *`.
+
+## Endpoints
+
+### `GET /api/weeks/current`
+
+Returns the highest-numbered week that currently has at least one active
+competition, along with its active competitions. Returns `null` when no
+competition is active.
+
+**Query parameters:** None.
+
+**Response (`200 OK`):**
+
+```json
+{
+  "weekNumber": 12,
+  "competitions": [
+    {
+      "_id": "k17...",
+      "_creationTime": 1730000000000,
+      "leagueTier": 1,
+      "weekNumber": 12,
+      "status": "active",
+      "maxTimeLimitMs": 1200000
+    }
+  ]
+}
+```
+
+Or `null` between weeks.
+
+---
+
+### `GET /api/weeks/standings`
+
+Returns the sorted standings for a specific week and league. Unranked
+registered players (no completed/timed participation yet) appear at the end
+with `rank: null`. Returns `[]` if the competition does not exist.
+
+**Query parameters:**
+
+| Parameter    | Type    | Required | Notes  |
+| ------------ | ------- | -------- | ------ |
+| `weekNumber` | integer | Yes      | `>= 1` |
+| `leagueTier` | integer | Yes      | `>= 1` |
+
+**Response (`200 OK`):**
+
+```json
+[
+  {
+    "rank": 1,
+    "playerId": "j57...",
+    "uuid": "069a79f444e94726a5befca90e38aaf5",
+    "name": "PlayerOne",
+    "totalPoints": 42,
+    "movement": "promoted",
+    "currentPercentage": 94.5,
+    "averagePercentage": 88.2,
+    "projected": true
+  }
+]
+```
+
+- `movement` is `"promoted"`, `"demoted"`, `"none"`, or `null`.
+- `projected` is `true` for live weeks (except League 7) before final results
+  are published.
+
+---
+
+### `GET /api/weeks/matches`
+
+Returns all matches for a specific week and league, ordered by `matchNumber`.
+Returns `[]` if the competition does not exist.
+
+**Query parameters:**
+
+| Parameter    | Type    | Required | Notes  |
+| ------------ | ------- | -------- | ------ |
+| `weekNumber` | integer | Yes      | `>= 1` |
+| `leagueTier` | integer | Yes      | `>= 1` |
+
+**Response (`200 OK`):**
+
+```json
+[
+  {
+    "_id": "m97...",
+    "matchNumber": 1,
+    "rankedMatchId": "123456",
+    "winnerName": "PlayerOne",
+    "winnerUuid": "069a79f444e94726a5befca90e38aaf5"
+  }
+]
+```
+
+`rankedMatchId` and `winnerUuid` may be `null`.
+
+---
+
+### `GET /api/weeks/player-placements`
+
+Returns a player's match-by-match results for a given week and league, ordered
+by `matchNumber`. Returns `[]` if there are no results for that player and
+competition.
+
+**Query parameters:**
+
+| Parameter    | Type    | Required | Notes                                           |
+| ------------ | ------- | -------- | ----------------------------------------------- |
+| `weekNumber` | integer | Yes      | `>= 1`                                          |
+| `leagueTier` | integer | Yes      | `>= 1`                                          |
+| `playerId`   | string  | Yes      | Convex player ID (from `playerId` in standings) |
+
+**Response (`200 OK`):**
+
+```json
+[
+  {
+    "matchId": "m97...",
+    "matchNumber": 1,
+    "placement": 1,
+    "pointsWon": 10,
+    "timeMs": 612340,
+    "dnf": false,
+    "missed": false
+  }
+]
+```
+
+`placement` and `timeMs` are `null` when the player did not finish or missed
+the match.
+
+---
+
+### `GET /api/matches/points`
+
+Returns the points awarded to each player in a match. Returns `[]` if there are
+no results for that match.
+
+**Query parameters:**
+
+| Parameter | Type   | Required | Notes                                                |
+| --------- | ------ | -------- | ---------------------------------------------------- |
+| `matchId` | string | Yes      | Convex match ID (from `_id` in `/api/weeks/matches`) |
+
+**Response (`200 OK`):**
+
+```json
+[
+  {
+    "playerId": "j57...",
+    "pointsWon": 10
+  }
+]
+```
+
+## Errors
+
+Error responses return JSON with `error` and `status` fields:
+
+- **`400 Bad Request`** — Missing or invalid query parameters (includes an
+  `issues` array describing each invalid parameter).
+- **`500 Internal Server Error`** — Unexpected server error (including malformed
+  Convex IDs).
+
+```json
+{
+  "error": "Invalid query parameters.",
+  "status": 400,
+  "issues": [
+    {
+      "path": "weekNumber",
+      "message": "weekNumber must be at least 1."
+    }
+  ]
+}
+```

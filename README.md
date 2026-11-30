@@ -31,8 +31,8 @@ bun run dev
 Run `bun run dev:web` or `bun run dev:backend` to start one process.
 See the [bot README](apps/bot/README.md) for bot setup and maintenance.
 
-`READER_API_KEY` and `WRITER_API_KEY` are Convex deployment environment
-variables used by the backend HTTP interface.
+`WRITER_API_KEY` is a Convex deployment environment variable used by backend
+write mutations.
 
 ## Verification
 

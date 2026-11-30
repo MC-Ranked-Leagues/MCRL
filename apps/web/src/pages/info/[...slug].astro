@@ -15,12 +15,17 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { page } = Astro.props;
 const { body: Content, toc } = await page.data.load();
-const tree = await docsSource.serializePageTree(docsSource.getPageTree());
+const { fallback: _fallback, ...publicTree } = docsSource.getPageTree();
+const tree = await docsSource.serializePageTree(publicTree);
 // `page.path` is relative to the content directory set in `astro.config.mjs`.
 const editUrl = `${GITHUB_URL}/blob/main/apps/web/src/content/docs/${page.path}`;
 ---
 
-<DocsLayout title={page.data.title} description={page.data.description}>
+<DocsLayout
+  title={page.data.title}
+  description={page.data.description}
+  noindex={page.url === "/info/api"}
+>
   <Docs
     client:load
     transition:persist="docs"

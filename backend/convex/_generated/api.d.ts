@@ -23,7 +23,6 @@ import type * as lib_weekStandings from "../lib/weekStandings.js";
 import type * as migrations from "../migrations.js";
 import type * as playerStats from "../playerStats.js";
 import type * as players from "../players.js";
-import type * as readAPI from "../readAPI.js";
 import type * as weekView from "../weekView.js";
 import type * as weeks from "../weeks.js";
 import type * as writes_competitions from "../writes/competitions.js";
@@ -53,7 +52,6 @@ declare const fullApi: ApiFromModules<{
   migrations: typeof migrations;
   playerStats: typeof playerStats;
   players: typeof players;
-  readAPI: typeof readAPI;
   weekView: typeof weekView;
   weeks: typeof weeks;
   "writes/competitions": typeof writes_competitions;

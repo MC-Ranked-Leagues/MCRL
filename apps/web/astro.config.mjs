@@ -50,6 +50,9 @@ export default defineConfig({
       },
       components: "./src/components/docs/mdx.tsx",
     }),
-    sitemap(),
+    sitemap({
+      // Keep unlisted alpha API docs out of the sitemap.
+      filter: (page) => !/\/info\/api\/?$/.test(page),
+    }),
   ],
 });
