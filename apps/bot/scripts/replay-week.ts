@@ -140,10 +140,9 @@ export function buildReplayPlan(
         );
       if (!Number.isSafeInteger(match.matchNumber) || match.matchNumber < 1)
         throw new Error(`${label} has an invalid match number.`);
-      // Convex uses the competition cap for misses and DNFs, not a per-match cap.
-      if (match.timeLimitMs !== competition.maxTimeLimitMs)
+      if (!Number.isSafeInteger(match.timeLimitMs) || match.timeLimitMs < 1)
         throw new Error(
-          `${label} has differing match caps that Convex cannot represent.`
+          `${label}, match ${match.matchNumber} has an invalid time limit.`
         );
       const results = sqlite
         .query<Result, [number]>(
@@ -203,6 +202,7 @@ export function buildReplayPlan(
         weekNumber,
         matchNumber: match.matchNumber,
         rankedMatchId: match.rankedMatchId,
+        timeLimitMs: match.timeLimitMs,
         results: publishedResults,
       };
     });

@@ -17,6 +17,7 @@ interface StartCompetitionInput {
   leagueNumber: number;
   weekNumber: number;
   maxTimeLimitMs: number;
+  afterFirstCompletionMs?: number | null;
   startedAt: Date;
 }
 

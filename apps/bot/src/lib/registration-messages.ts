@@ -34,10 +34,14 @@ export function formatRegistrationMessages({
       // Stable sorting keeps the database's Elo/name order for equal averages.
       return b.average - a.average;
     });
+  const timeLimitText =
+    competition.afterFirstCompletionMs !== null
+      ? `+${formatDuration(competition.afterFirstCompletionMs)} after 1st (${formatDuration(competition.maxTimeLimitMs)} max)`
+      : formatDuration(competition.maxTimeLimitMs);
   const lines = [
     `**League ${competition.leagueNumber} Week ${competition.weekNumber} Registration**`,
     `Registration: **${competition.registrationOpen ? "ON" : "OFF"}**`,
-    `Time limit: **${formatDuration(competition.maxTimeLimitMs)}**`,
+    `Time limit: **${timeLimitText}**`,
     "",
     ...orderedPlayers.map(({ player, history, average }, index) => {
       const rating =

@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { ensureRegistrationMatchOutcomes } from "./lib/matchOutcomes";
 import { getImprovedFastestTimeMs } from "./lib/playerFastestTime";
 import { calculateRegistrationAverageTimeMs } from "./lib/registrationAverage";
+import { getCompetitionMatchTimeLimits } from "./writes/helpers";
 
 /**
  * Populates averageTimeMs for registrations that existed before that field was
@@ -42,10 +43,16 @@ export const backfillRegistrationAverageTimes = internalMutation({
         )
         .take(128);
 
+      const matchTimeLimits = await getCompetitionMatchTimeLimits(
+        ctx,
+        competition._id
+      );
+
       await ctx.db.patch("registrations", registration._id, {
         averageTimeMs: calculateRegistrationAverageTimeMs(
           results,
-          competition.maxTimeLimitMs
+          competition.maxTimeLimitMs,
+          matchTimeLimits
         ),
       });
     }
@@ -113,10 +120,16 @@ export const backfillMissedMatchResults = internalMutation({
         )
         .take(128);
 
+      const matchTimeLimits = await getCompetitionMatchTimeLimits(
+        ctx,
+        competition._id
+      );
+
       await ctx.db.patch("registrations", registration._id, {
         averageTimeMs: calculateRegistrationAverageTimeMs(
           results,
-          competition.maxTimeLimitMs
+          competition.maxTimeLimitMs,
+          matchTimeLimits
         ),
       });
     }

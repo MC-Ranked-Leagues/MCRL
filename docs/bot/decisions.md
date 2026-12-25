@@ -34,6 +34,14 @@ Clearing all imported matches allows a host to reopen registration manually.
 Each competition has its own host account. Explicit match selection remains
 available because the host may have played an unrelated game more recently.
 
+Leagues with a post-first-completion window (currently Leagues 1–3) compute each
+match's effective time limit as the fastest completion in the Ranked match plus
+that league's offset, capped at the competition's max time limit (or the max
+time limit if nobody finishes). Re-importing a match recomputes its time limit,
+and DNFs and misses count at each match's effective time limit toward weekly
+averages. Manual per-player time editing (`/edit`) is intentionally omitted
+because Ranked's private-room countdown cannot be retroactively altered.
+
 Late host registration fetches every earlier imported Ranked match before saving
 anything. Registration and all match replacements then commit together; if a
 fetch or replacement fails, none of them are saved. Re-import each match with the
@@ -139,7 +147,7 @@ recorded outcome.
 
 An old account snapshot uses no history from the new account version and cannot
 change that account's membership or history. Its competition decision remains on
-the registration. `/unend` and result edits are blocked after relegation.
+the registration. `/unend` and result changes are blocked after relegation.
 
 Saved movement is authoritative even if Discord role updates fail. Hosts correct
 failed roles manually; repeating finalization must not reapply movement. Test

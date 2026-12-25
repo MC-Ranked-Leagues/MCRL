@@ -261,3 +261,29 @@ test("registration messages sort unrounded latest-two averages before Elo with n
   ]);
   expect(lines[6]).toContain("PreAvg: 35% (50%, 20%)");
 });
+
+test("registration messages show post-first-completion limits with max cap and plain limits otherwise", () => {
+  startCompetition({
+    ...input,
+    leagueNumber: 1,
+    maxTimeLimitMs: 20 * 60 * 1000,
+    afterFirstCompletionMs: 4 * 60 * 1000,
+  });
+  const dynamic = getActiveCompetition(input.guildId, 1)!;
+  expect(
+    formatRegistrationMessages(getCompetitionRegistration(dynamic.id)!).join(
+      "\n"
+    )
+  ).toContain("Time limit: **+4:00 after 1st (20:00 max)**");
+
+  startCompetition({
+    ...input,
+    leagueNumber: 4,
+    maxTimeLimitMs: 20 * 60 * 1000,
+    afterFirstCompletionMs: null,
+  });
+  const fixed = getActiveCompetition(input.guildId, 4)!;
+  expect(
+    formatRegistrationMessages(getCompetitionRegistration(fixed.id)!).join("\n")
+  ).toContain("Time limit: **20:00**");
+});

@@ -35,6 +35,7 @@ export function getMatchSnapshot(competition: Competition, matchId: number) {
     weekNumber: competition.weekNumber,
     matchNumber: match.number,
     rankedMatchId: match.rankedMatchId,
+    timeLimitMs: match.timeLimitMs,
     results,
   };
 }

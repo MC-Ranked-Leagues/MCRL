@@ -1,6 +1,5 @@
 import {
   clearMatch,
-  editMatchTime,
   getCompetitionStandings,
   getImportedMatches,
   importMatch,
@@ -31,6 +30,7 @@ test("imports rank only registered finishers, share tied places, and distinguish
     status: "imported",
     matchId: database.select().from(matches).get()!.id,
     number: 1,
+    timeLimitMs: 1000,
     matched: 5,
     total: 6,
     unmatched: ["Player99"],
@@ -269,36 +269,100 @@ test("a player who misses a round remains registered and can play a later round"
   ).toMatchObject({ played: 1, averageTimeMs: 550 });
 });
 
-test("editing a time rescores the whole match, including a player who missed it", () => {
-  const competition = setupMatchPlayers();
-  importMatch(competition.id, rankedMatch());
-  expect(editMatchTime(competition.id, 1, "player5", 1001)).toEqual({
-    status: "over_limit",
-    timeLimitMs: 1000,
+test("dynamic time limits compute per-match cutoffs, cap at max, fallback when empty, and update on replacement", () => {
+  startCompetition({
+    ...input,
+    leagueNumber: 1,
+    maxTimeLimitMs: 1200,
+    afterFirstCompletionMs: 400,
   });
-  expect(editMatchTime(competition.id, 1, "player5", 200)).toMatchObject({
-    status: "edited",
-    previous: { status: "missed", timeMs: null },
-    placement: 1,
-    points: 8,
-  });
-  // Six registrations score the top three; Player2 drops to fourth and gets one point.
+  const competition = getActiveCompetition(input.guildId, 1)!;
+  for (let index = 0; index < 4; index++) {
+    registerPlayer(
+      {
+        competitionId: competition.id,
+        discordUserId: `p${index}`,
+        discordUsername: `p${index}`,
+        minecraftUuid: `u${index}`,
+        ign: `P${index}`,
+        registeredAt: new Date(),
+      },
+      { mode: "admin" }
+    );
+  }
+  const players = [0, 1, 2].map((index) => ({
+    uuid: `u${index}`,
+    nickname: `P${index}`,
+    roleType: 0,
+    eloRate: null,
+    eloRank: null,
+    country: null,
+  }));
+
+  // Match 1: fastest is 500 -> limit is 500 + 400 = 900. P1 (900) finishes, P2 (901) DNFs.
+  expect(
+    importMatch(competition.id, {
+      id: 201,
+      players,
+      completions: [
+        { uuid: "u1", time: 900 },
+        { uuid: "u0", time: 500 },
+        { uuid: "u2", time: 901 },
+      ],
+    })
+  ).toMatchObject({ status: "imported", number: 1, timeLimitMs: 900 });
   expect(
     database
       .select()
       .from(matchResults)
       .all()
-      .map((row) => [row.status, row.placement, row.points, row.timeMs])
+      .map((row) => [row.status, row.timeMs])
   ).toEqual([
-    ["finished", 2, 5, 500],
-    ["finished", 2, 5, 500],
-    ["finished", 4, 1, 1000],
-    ["dnf", null, 0, null],
-    ["dnf", null, 0, null],
-    ["finished", 1, 8, 200],
+    ["finished", 500],
+    ["finished", 900],
+    ["dnf", null],
+    ["missed", null],
   ]);
-  expect(editMatchTime(competition.id, 2, "player5", 200).status).toBe(
-    "match_not_found"
+
+  // Match 2: fastest is 1000 -> 1000 + 400 exceeds max 1200, so limit caps at 1200.
+  expect(
+    importMatch(competition.id, {
+      id: 202,
+      players,
+      completions: [{ uuid: "u0", time: 1000 }],
+    })
+  ).toMatchObject({ status: "imported", number: 2, timeLimitMs: 1200 });
+
+  // Match 3: no completions -> falls back to maxTimeLimitMs (1200).
+  expect(
+    importMatch(competition.id, { id: 203, players, completions: [] })
+  ).toMatchObject({ status: "imported", number: 3, timeLimitMs: 1200 });
+
+  // Replacing Match 2 with a faster match recomputes and saves the new cap (600 + 400 = 1000).
+  expect(
+    importMatch(
+      competition.id,
+      {
+        id: 204,
+        players,
+        completions: [{ uuid: "u0", time: 600 }],
+      },
+      2
+    )
+  ).toMatchObject({ status: "imported", number: 2, timeLimitMs: 1000 });
+  expect(
+    getImportedMatches(competition.id).map((match) => match.timeLimitMs)
+  ).toEqual([900, 1000, 1200]);
+
+  // Weekly averages use each match's effective cap for DNFs and misses.
+  const standings = getCompetitionStandings(competition.id)!.standings;
+  // P0 finished 500, 600, then DNFed match 3 (cap 1200) -> avg 2300 / 3.
+  expect(standings.find((p) => p.ign === "P0")?.averageTimeMs).toBeCloseTo(
+    2300 / 3
+  );
+  // P2 DNFed match 1 (900), match 2 (1000), match 3 (1200) -> avg 3100 / 3.
+  expect(standings.find((p) => p.ign === "P2")?.averageTimeMs).toBeCloseTo(
+    3100 / 3
   );
 });
 

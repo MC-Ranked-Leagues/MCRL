@@ -48,6 +48,39 @@ export function getImportedMatches(competitionId: number) {
     .all();
 }
 
+export function resolveMatchTimeLimitMs(
+  competition: Pick<
+    typeof competitions.$inferSelect,
+    "maxTimeLimitMs" | "afterFirstCompletionMs"
+  >,
+  data: RankedMatchInput
+): number {
+  if (competition.afterFirstCompletionMs === null) {
+    return competition.maxTimeLimitMs;
+  }
+  const participants = new Set(
+    data.players.map((player) => normalizeUuid(player.uuid))
+  );
+  let firstCompletionMs: number | undefined;
+  for (const completion of data.completions) {
+    if (!participants.has(normalizeUuid(completion.uuid))) continue;
+    if (!Number.isSafeInteger(completion.time) || completion.time < 0) continue;
+    if (
+      firstCompletionMs === undefined ||
+      completion.time < firstCompletionMs
+    ) {
+      firstCompletionMs = completion.time;
+    }
+  }
+  if (firstCompletionMs === undefined) {
+    return competition.maxTimeLimitMs;
+  }
+  return Math.min(
+    firstCompletionMs + competition.afterFirstCompletionMs,
+    competition.maxTimeLimitMs
+  );
+}
+
 export function buildMatchResults(
   players: RegisteredPlayer[],
   data: RankedMatchInput,
@@ -134,10 +167,7 @@ export function importMatch(
       .all();
     if (!players.length) return { status: "no_registrations" } as const;
     if (!data.players.length) return { status: "empty_match" } as const;
-    const existing = existingMatches.find(
-      (match) => match.number === matchNumber
-    );
-    const timeLimitMs = existing?.timeLimitMs ?? competition.maxTimeLimitMs;
+    const timeLimitMs = resolveMatchTimeLimitMs(competition, data);
     const { rows, matched, unmatched } = buildMatchResults(
       players,
       data,
@@ -158,6 +188,7 @@ export function importMatch(
       .onConflictDoUpdate({
         target: [matches.competitionId, matches.number],
         set: {
+          timeLimitMs,
           imported: true,
           rankedMatchId: String(data.id),
         },
@@ -179,6 +210,7 @@ export function importMatch(
       status: "imported",
       number: matchNumber,
       matchId: match.id,
+      timeLimitMs,
       matched,
       total: players.length,
       unmatched,
@@ -210,88 +242,6 @@ export function clearMatch(competitionId: number, number?: number) {
     // The foreign key deletes this match's results in the same transaction.
     tx.delete(matches).where(eq(matches.id, match.id)).run();
     return { status: "cleared", number: match.number } as const;
-  });
-}
-
-export function editMatchTime(
-  competitionId: number,
-  matchNumber: number,
-  discordUserId: string,
-  timeMs: number
-) {
-  return getDatabase().transaction((tx) => {
-    const competition = tx
-      .select()
-      .from(competitions)
-      .where(eq(competitions.id, competitionId))
-      .get();
-    if (!competition || competition.status !== "active")
-      return { status: "inactive" } as const;
-    const match = tx
-      .select()
-      .from(matches)
-      .where(
-        and(
-          eq(matches.competitionId, competitionId),
-          eq(matches.number, matchNumber),
-          eq(matches.imported, true)
-        )
-      )
-      .get();
-    if (!match) return { status: "match_not_found" } as const;
-    if (timeMs > match.timeLimitMs)
-      return { status: "over_limit", timeLimitMs: match.timeLimitMs } as const;
-    const registration = tx
-      .select()
-      .from(registrations)
-      .where(
-        and(
-          eq(registrations.competitionId, competitionId),
-          eq(registrations.discordUserId, discordUserId)
-        )
-      )
-      .get();
-    if (!registration) return { status: "not_registered" } as const;
-    // Imports store one result per registration, so this is the full roster.
-    const results = tx
-      .select()
-      .from(matchResults)
-      .where(eq(matchResults.matchId, match.id))
-      .all();
-    const edited = results.find(
-      (result) => result.registrationId === registration.id
-    );
-    if (!edited) return { status: "not_registered" } as const;
-    const previous = { status: edited.status, timeMs: edited.timeMs };
-    // A missed or DNF player becomes a finisher, so they count as participating.
-    edited.status = "finished";
-    edited.timeMs = timeMs;
-    edited.submittedAt ??= new Date();
-    scoreMatchResults(results, results.length);
-    for (const result of results)
-      tx.update(matchResults)
-        .set({
-          status: result.status,
-          timeMs: result.timeMs,
-          placement: result.placement,
-          points: result.points,
-          submittedAt: result.submittedAt,
-        })
-        .where(
-          and(
-            eq(matchResults.matchId, match.id),
-            eq(matchResults.registrationId, result.registrationId)
-          )
-        )
-        .run();
-    return {
-      status: "edited",
-      matchId: match.id,
-      ign: registration.ign,
-      previous,
-      placement: edited.placement!,
-      points: edited.points,
-    } as const;
   });
 }
 
