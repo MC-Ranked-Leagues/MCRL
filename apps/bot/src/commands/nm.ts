@@ -49,6 +49,7 @@ export const nmCommand = {
       leagueNumber,
       weekNumber,
       maxTimeLimitMs: league.maxTimeLimitMs,
+      afterFirstCompletionMs: league.afterFirstCompletionMs ?? null,
       startedAt: new Date(),
     });
 

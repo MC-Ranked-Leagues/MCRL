@@ -274,3 +274,16 @@ test("a failed mutation stops the replay without retries or finalization", async
     )
   ).toBe(false);
 });
+
+test("replay preserves differing per-match time limits and rejects invalid limits", () => {
+  const db = backup({ modern: true });
+  db.run("UPDATE matches SET time_limit_ms = 90000 WHERE id = 1");
+  db.run("UPDATE matches SET time_limit_ms = 110000 WHERE id = 2");
+  const plan = buildReplayPlan(db, 26);
+  expect(
+    plan.competitions[0]!.matches.map((match) => match.timeLimitMs)
+  ).toEqual([90000, 110000]);
+
+  db.run("UPDATE matches SET time_limit_ms = 0 WHERE id = 1");
+  expect(() => buildReplayPlan(db, 26)).toThrow("invalid time limit");
+});

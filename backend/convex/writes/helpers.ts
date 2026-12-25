@@ -98,13 +98,38 @@ export async function getRegistration(
     .unique();
 }
 
+export async function getCompetitionMatchTimeLimits(
+  ctx: MutationCtx,
+  competitionId: Id<"competitions">
+): Promise<Map<Id<"matches">, number>> {
+  const matches = await ctx.db
+    .query("matches")
+    .withIndex("by_competition_match", (q) =>
+      q.eq("competitionId", competitionId)
+    )
+    .collect();
+
+  const limits = new Map<Id<"matches">, number>();
+  for (const match of matches) {
+    if (match.timeLimitMs !== undefined) {
+      limits.set(match._id, match.timeLimitMs);
+    }
+  }
+  return limits;
+}
+
 export async function recalculateRegistrationAverageTime(
   ctx: MutationCtx,
   competition: CompetitionDoc,
-  playerId: Id<"players">
+  playerId: Id<"players">,
+  matchTimeLimits?: ReadonlyMap<Id<"matches">, number>
 ) {
   const registration = await getRegistration(ctx, competition._id, playerId);
   if (!registration) return;
+
+  const resolvedLimits =
+    matchTimeLimits ??
+    (await getCompetitionMatchTimeLimits(ctx, competition._id));
 
   const results = await ctx.db
     .query("matchResults")
@@ -116,7 +141,8 @@ export async function recalculateRegistrationAverageTime(
   await ctx.db.patch("registrations", registration._id, {
     averageTimeMs: calculateRegistrationAverageTimeMs(
       results,
-      competition.maxTimeLimitMs
+      competition.maxTimeLimitMs,
+      resolvedLimits
     ),
   });
 }

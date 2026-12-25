@@ -3,6 +3,7 @@ export interface LeagueConfiguration {
   chatChannelId: string;
   leagueRoleId: string;
   maxTimeLimitMs: number;
+  afterFirstCompletionMs?: number;
 }
 
 export interface GuildConfiguration {
@@ -41,19 +42,22 @@ export const guildConfiguration: Readonly<Record<string, GuildConfiguration>> =
           infoChannelId: "1559929620403331122",
           chatChannelId: "1559929641136038018",
           leagueRoleId: "1559925745684451328",
-          maxTimeLimitMs: 13 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 4 * 60 * 1000,
         },
         2: {
           infoChannelId: "1559929751903408198",
           chatChannelId: "1559929765983690822",
           leagueRoleId: "1559925786239045763",
-          maxTimeLimitMs: 15 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 5 * 60 * 1000,
         },
         3: {
           infoChannelId: "1559929836422701196",
           chatChannelId: "1559929852734472293",
           leagueRoleId: "1559925818413555863",
-          maxTimeLimitMs: 17 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 5.5 * 60 * 1000,
         },
         4: {
           infoChannelId: "1559929939698909316",
@@ -90,19 +94,22 @@ export const guildConfiguration: Readonly<Record<string, GuildConfiguration>> =
           infoChannelId: "1548810942882779287",
           chatChannelId: "1548810782760902856",
           leagueRoleId: "1548810356280008834",
-          maxTimeLimitMs: 13 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 4 * 60 * 1000,
         },
         2: {
           infoChannelId: "1548810999208091678",
           chatChannelId: "1548810889866649682",
           leagueRoleId: "1548811540470431815",
-          maxTimeLimitMs: 15 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 5 * 60 * 1000,
         },
         3: {
           infoChannelId: "1548811031340392499",
           chatChannelId: "1548810913564336169",
           leagueRoleId: "1548811660310089858",
-          maxTimeLimitMs: 17 * 60 * 1000,
+          maxTimeLimitMs: 20 * 60 * 1000,
+          afterFirstCompletionMs: 5.5 * 60 * 1000,
         },
         4: {
           infoChannelId: "1548811059786289162",

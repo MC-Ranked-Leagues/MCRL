@@ -14,6 +14,7 @@ import {
 } from "../lib/command-context";
 import { replyWithCompetitionUpdate } from "../lib/competition-messages";
 import { getLatestHostMatchId, ranked } from "../lib/ranked";
+import { formatDuration } from "../lib/time";
 import type { BotCommand } from "./command";
 import {
   publishToWebsite,
@@ -119,7 +120,11 @@ export const importCommand = {
           ...getMatchSnapshot(competition, result.matchId),
         })
     );
-    let content = `Imported Ranked match ${data.id} into Match ${result.number}. Matched ${result.matched}/${result.total} registered players. Registration is closed.`;
+    const limitText = formatDuration(
+      result.timeLimitMs,
+      result.timeLimitMs % 1000 !== 0
+    );
+    let content = `Imported Ranked match ${data.id} into Match ${result.number} (time limit: ${limitText}). Matched ${result.matched}/${result.total} registered players. Registration is closed.`;
     if (result.unmatched.length) {
       const names = result.unmatched
         .map((name) => escapeMarkdown(name))

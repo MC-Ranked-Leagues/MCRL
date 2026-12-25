@@ -21,6 +21,7 @@ import {
   requireCompetitionKeys,
   throwWriteError,
   getCompetition,
+  getCompetitionMatchTimeLimits,
   ensureCompetitionWritable,
   getRegistration,
   recalculateRegistrationAverageTime,
@@ -182,6 +183,11 @@ export const deleteMatch = mutation({
     const deleted = existingResults.length;
     await ctx.db.delete("matches", match._id);
 
+    const matchTimeLimits = await getCompetitionMatchTimeLimits(
+      ctx,
+      competition._id
+    );
+
     for (const [playerId, deletedPoints] of deletedPointsByPlayer) {
       await applyRegistrationPointDelta(
         ctx,
@@ -189,7 +195,12 @@ export const deleteMatch = mutation({
         playerId,
         -deletedPoints
       );
-      await recalculateRegistrationAverageTime(ctx, competition, playerId);
+      await recalculateRegistrationAverageTime(
+        ctx,
+        competition,
+        playerId,
+        matchTimeLimits
+      );
 
       if (fastestInvalidated.has(playerId)) {
         await recalculatePlayerFastestTime(ctx, playerId);
@@ -212,6 +223,7 @@ export const importMatchData = mutation({
     weekNumber: v.number(),
     matchNumber: v.number(),
     rankedMatchId: v.string(),
+    timeLimitMs: v.optional(v.number()),
     results: v.array(
       v.object({
         uuid: v.string(),
@@ -233,6 +245,9 @@ export const importMatchData = mutation({
     requireCompetitionKeys(args.leagueTier, args.weekNumber);
     requirePositiveInteger(args.matchNumber, "matchNumber");
     requireNonemptyString(args.rankedMatchId, "rankedMatchId");
+    if (args.timeLimitMs !== undefined) {
+      requirePositiveInteger(args.timeLimitMs, "timeLimitMs");
+    }
     for (const result of args.results) {
       requireNonemptyString(result.uuid, "results[].uuid");
       if (result.timeMs !== null)
@@ -265,10 +280,19 @@ export const importMatchData = mutation({
 
     let match = await getMatch(ctx, competition._id, args.matchNumber);
     if (match) {
+      const patch: Partial<Pick<MatchDoc, "rankedMatchId" | "timeLimitMs">> =
+        {};
       if (match.rankedMatchId !== args.rankedMatchId) {
-        await ctx.db.patch("matches", match._id, {
-          rankedMatchId: args.rankedMatchId,
-        });
+        patch.rankedMatchId = args.rankedMatchId;
+      }
+      if (
+        args.timeLimitMs !== undefined &&
+        match.timeLimitMs !== args.timeLimitMs
+      ) {
+        patch.timeLimitMs = args.timeLimitMs;
+      }
+      if (Object.keys(patch).length > 0) {
+        await ctx.db.patch("matches", match._id, patch);
         match = await ctx.db.get("matches", match._id);
       }
     } else {
@@ -276,6 +300,9 @@ export const importMatchData = mutation({
         competitionId: competition._id,
         matchNumber: args.matchNumber,
         rankedMatchId: args.rankedMatchId,
+        ...(args.timeLimitMs !== undefined
+          ? { timeLimitMs: args.timeLimitMs }
+          : {}),
         winnerPlayerId: null,
         winnerName: null,
       });
@@ -411,11 +438,17 @@ export const importMatchData = mutation({
       );
     }
 
+    const matchTimeLimits = await getCompetitionMatchTimeLimits(
+      ctx,
+      competition._id
+    );
+
     for (const registration of registrations) {
       await recalculateRegistrationAverageTime(
         ctx,
         competition,
-        registration.playerId
+        registration.playerId,
+        matchTimeLimits
       );
     }
 

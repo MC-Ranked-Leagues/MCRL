@@ -118,6 +118,8 @@ export const competitions = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
     maxTimeLimitMs: integer("max_time_limit_ms").notNull(),
+    // When set, each match ends this long after the first completion, capped at maxTimeLimitMs.
+    afterFirstCompletionMs: integer("after_first_completion_ms"),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
     endedAt: integer("ended_at", { mode: "timestamp_ms" }),
   },
@@ -134,6 +136,10 @@ export const competitions = sqliteTable(
     check(
       "competitions_max_time_limit_ms_positive",
       sql`${table.maxTimeLimitMs} > 0`
+    ),
+    check(
+      "competitions_after_first_completion_ms_positive",
+      sql`${table.afterFirstCompletionMs} is null or ${table.afterFirstCompletionMs} > 0`
     ),
     check(
       "competitions_status_valid",

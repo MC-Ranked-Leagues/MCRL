@@ -77,6 +77,8 @@ export default defineSchema({
     competitionId: v.id("competitions"),
     matchNumber: v.number(),
     rankedMatchId: v.optional(v.string()),
+    // Per-match effective time limit; legacy matches omit it and fall back to competitions.maxTimeLimitMs.
+    timeLimitMs: v.optional(v.number()),
     winnerPlayerId: v.union(v.id("players"), v.null()),
     winnerName: v.union(v.string(), v.null()),
   })
