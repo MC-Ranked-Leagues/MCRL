@@ -156,14 +156,6 @@ Delete a match and its results, defaulting to the latest match. Registrations an
 other match numbers stay unchanged. Clearing every import removes the leaderboard
 and allows manual reopening of registration.
 
-### `/edit user match_number time`
-
-Set a player's final time in an imported match, written as `m:ss` or `m:ss.mmm`,
-then rescore that match's placements and points. A player who missed the match
-or did not finish becomes a finisher. The time cannot exceed the match's limit.
-Re-importing the match, including through `/admin_reg`, replaces edited times
-with the Ranked results.
-
 ### `/adjust user points`
 
 Set a registered player's point adjustment in the active competition. A negative
@@ -186,7 +178,7 @@ competition, refreshes the most recently ended competition's messages.
 ### `/unend`
 
 Reopen the most recently ended competition with registration closed. Preserves
-registrations and results; result editing and host registration resume.
+registrations and results; result changes and host registration resume.
 Unavailable after relegation or while another competition is active in the
 league. Does not reapply the current week role.
 
@@ -198,7 +190,7 @@ Already processed competitions are skipped, so later runs can finish skipped
 leagues without reapplying movements.
 
 Saves membership, percentage history, and movement decisions together. Keeps
-competitions and the current week. Result edits and `/unend` are then blocked.
+competitions and the current week. Result changes and `/unend` are then blocked.
 
 Attempts Discord role updates once and reports failures for manual correction.
 Members left without a league role can re-apply through `/signup`. Repeating the

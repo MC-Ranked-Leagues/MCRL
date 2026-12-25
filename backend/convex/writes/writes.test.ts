@@ -355,6 +355,98 @@ describe("match result imports", () => {
     expect(matches).toEqual([]);
     expect(cleared.deleted).toBe(0);
   });
+
+  test("stores per-match time limits, updates them on replacement, and uses them for averages", async () => {
+    const t = await setupCompetition();
+
+    await t.mutation(api.writes.matches.importMatchData, {
+      writerKey: "test-writer-key",
+      leagueTier: 1,
+      weekNumber: 1,
+      matchNumber: 1,
+      rankedMatchId: "ranked-1",
+      timeLimitMs: 80_000,
+      results: [
+        {
+          uuid: players.alex.uuid,
+          timeMs: 50_000,
+          dnf: false,
+          placement: 1,
+          pointsWon: 10,
+        },
+        {
+          uuid: players.blair.uuid,
+          timeMs: null,
+          dnf: true,
+          placement: null,
+          pointsWon: 0,
+        },
+      ],
+    });
+    await t.mutation(api.writes.matches.importMatchData, {
+      writerKey: "test-writer-key",
+      leagueTier: 1,
+      weekNumber: 1,
+      matchNumber: 2,
+      rankedMatchId: "ranked-2",
+      timeLimitMs: 100_000,
+      results: [
+        {
+          uuid: players.alex.uuid,
+          timeMs: 70_000,
+          dnf: false,
+          placement: 1,
+          pointsWon: 10,
+        },
+      ],
+    });
+
+    // Blair DNFed match 1 (80s) and missed match 2 (100s) -> 90s average.
+    const beforeReplacement = await t.run(async (ctx) => ({
+      matches: await ctx.db.query("matches").collect(),
+      registrations: await ctx.db.query("registrations").collect(),
+    }));
+    expect(beforeReplacement.matches.map((match) => match.timeLimitMs)).toEqual(
+      [80_000, 100_000]
+    );
+    expect(
+      beforeReplacement.registrations.find(
+        (registration) => registration.playerIgn === players.blair.ign
+      )?.averageTimeMs
+    ).toBe(90_000);
+
+    // Replacing match 2 with a lower cap (60s) updates both the match and Blair's average (70s).
+    await t.mutation(api.writes.matches.importMatchData, {
+      writerKey: "test-writer-key",
+      leagueTier: 1,
+      weekNumber: 1,
+      matchNumber: 2,
+      rankedMatchId: "ranked-2-fixed",
+      timeLimitMs: 60_000,
+      results: [
+        {
+          uuid: players.alex.uuid,
+          timeMs: 40_000,
+          dnf: false,
+          placement: 1,
+          pointsWon: 10,
+        },
+      ],
+    });
+
+    const afterReplacement = await t.run(async (ctx) => ({
+      matches: await ctx.db.query("matches").collect(),
+      registrations: await ctx.db.query("registrations").collect(),
+    }));
+    expect(afterReplacement.matches.map((match) => match.timeLimitMs)).toEqual([
+      80_000, 60_000,
+    ]);
+    expect(
+      afterReplacement.registrations.find(
+        (registration) => registration.playerIgn === players.blair.ign
+      )?.averageTimeMs
+    ).toBe(70_000);
+  });
 });
 
 describe("writer publication", () => {

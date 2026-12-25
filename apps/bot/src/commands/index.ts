@@ -28,7 +28,6 @@ import { pronounsCommand } from "./pronouns";
 import { listCommand } from "./list";
 import { linkCommand } from "./link";
 import { setupTicketCommand } from "./setup-ticket";
-import { editCommand } from "./edit";
 import { adjustCommand } from "./adjust";
 import { helpCommand } from "./help";
 
@@ -60,7 +59,6 @@ export const commands = [
   hostCommand,
   importCommand,
   clearCommand,
-  editCommand,
   adjustCommand,
   testFillCommand,
   testClearCommand,

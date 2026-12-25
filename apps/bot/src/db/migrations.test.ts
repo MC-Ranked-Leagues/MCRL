@@ -56,10 +56,19 @@ test("initial migration creates the bot schema on an empty database", () => {
     expect(
       sqlite
         .query(
-          "SELECT has_used_relegate, host_minecraft_uuid FROM competitions WHERE id = 1"
+          "SELECT has_used_relegate, host_minecraft_uuid, after_first_completion_ms FROM competitions WHERE id = 1"
         )
         .get()
-    ).toEqual({ has_used_relegate: 0, host_minecraft_uuid: null });
+    ).toEqual({
+      has_used_relegate: 0,
+      host_minecraft_uuid: null,
+      after_first_completion_ms: null,
+    });
+    expect(() =>
+      sqlite.run(
+        "INSERT INTO competitions (id, guild_id, league_number, week_number, max_time_limit_ms, after_first_completion_ms, started_at) VALUES (2, 'test', 1, 1, 1000, 0, 1)"
+      )
+    ).toThrow(/CHECK constraint failed/);
     expect(
       sqlite
         .query(
