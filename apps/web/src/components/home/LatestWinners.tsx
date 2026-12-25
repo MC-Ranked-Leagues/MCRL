@@ -28,6 +28,7 @@ function WinnersBand() {
   return (
     <section
       aria-labelledby="latest-winners"
+      data-snow-ledge
       className="border-y border-border bg-background-deep"
     >
       <div className="mx-auto max-w-page px-6 pt-5 pb-3">

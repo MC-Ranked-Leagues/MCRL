@@ -1,6 +1,7 @@
 ---
 import "@fontsource-variable/archivo/wdth.css";
 import "@/global.css";
+import Snowfall from "@/components/Snowfall.astro";
 import Navbar from "@/layouts/Navbar.astro";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
 
@@ -9,9 +10,10 @@ interface Props {
   description?: string;
   // For pages that set their own canonical link in the browser.
   noCanonical?: boolean;
+  snowfall?: boolean;
 }
 
-const { title, description, noCanonical } = Astro.props;
+const { title, description, noCanonical, snowfall = false } = Astro.props;
 // Left out when `SITE_URL` isn't set, such as on preview deployments.
 const canonicalUrl =
   !noCanonical && Astro.site && new URL(Astro.url.pathname, Astro.site);
@@ -34,6 +36,7 @@ const canonicalUrl =
       Skip to content
     </a>
     <Navbar />
+    {snowfall && <Snowfall />}
     <main id="main">
       <slot />
     </main>

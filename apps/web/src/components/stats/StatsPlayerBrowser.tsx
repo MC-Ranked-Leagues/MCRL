@@ -198,6 +198,8 @@ export function StatsPlayerBrowser({
     <>
       <aside
         aria-label="Find a player"
+        data-snow-ledge
+        data-snow-max="11"
         className="sticky top-20 border border-border bg-background-deep p-5 max-lg:hidden"
       >
         <PlayerList
@@ -214,7 +216,11 @@ export function StatsPlayerBrowser({
 
       <div className="lg:hidden">
         <Drawer autoFocus open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-          <DrawerTrigger className="flex h-12 w-full cursor-pointer items-center gap-3 border-2 border-border bg-background-deep px-3 text-left font-semibold transition-colors hover:border-muted">
+          <DrawerTrigger
+            data-snow-ledge
+            data-snow-max="7"
+            className="flex h-12 w-full cursor-pointer items-center gap-3 border-2 border-border bg-background-deep px-3 text-left font-semibold transition-colors hover:border-muted"
+          >
             <Search aria-hidden className="size-5 text-muted" />
             <span className="flex-1">Find a player</span>
             <ChevronDown aria-hidden className="size-5 text-muted" />

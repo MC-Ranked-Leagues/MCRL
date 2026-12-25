@@ -149,7 +149,7 @@ export function WeekHero({
             )}
             {weekArrow(newer, "Next week", <ChevronRight className="size-5" />)}
             {isLive && (
-              <span className="ml-1 flex items-center gap-2 font-minecraft max-md:hidden text-sm text-primary-hover uppercase pixel-shadow">
+              <span className="ml-1 flex items-center gap-2 font-minecraft text-sm text-primary-hover uppercase pixel-shadow max-md:hidden">
                 <span aria-hidden className="size-2 bg-primary" />
                 Live
               </span>
@@ -218,6 +218,8 @@ export function WeekHero({
                       {standing.name}
                     </span>
                     <span
+                      data-snow-ledge
+                      data-snow-max="5"
                       className={cn(
                         "mt-1.5 flex items-baseline justify-center gap-2 border-t-2 bg-background-raised pt-2.5 transition-colors group-hover:bg-border",
                         place === 1 ? "border-gold" : "border-border",

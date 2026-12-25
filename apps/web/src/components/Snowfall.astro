@@ -1,0 +1,509 @@
+<canvas
+  data-snowfall
+  aria-hidden="true"
+  hidden
+  class="pointer-events-none fixed inset-0 z-30 size-full motion-reduce:hidden"
+></canvas>
+
+<script>
+  interface Flake {
+    x: number;
+    y: number;
+    radius: number;
+    speedY: number;
+    drift: number;
+    swayAmp: number;
+    swaySpeed: number;
+    phase: number;
+    opacity: number;
+    settles: boolean;
+  }
+
+  interface Ledge {
+    el: HTMLElement;
+    maxHeight: number;
+    buckets: Float32Array;
+    width: number;
+    seed: number;
+    rect: DOMRect;
+    visible: boolean;
+  }
+
+  const BUCKET_WIDTH = 4;
+  const DEFAULT_MAX_HEIGHT = 14;
+  const MAX_SLOPE = 0.85;
+
+  function createFlake(
+    width: number,
+    height: number,
+    scatterY: boolean
+  ): Flake {
+    // Three depth tiers give subtle parallax without obscuring dark UI content.
+    const tier = Math.random();
+    let radius: number;
+    let speedY: number;
+    let opacity: number;
+    let swayAmp: number;
+    let settles: boolean;
+
+    if (tier < 0.4) {
+      radius = 0.9 + Math.random() * 0.9;
+      speedY = 18 + Math.random() * 14;
+      opacity = 0.24 + Math.random() * 0.2;
+      swayAmp = 8 + Math.random() * 10;
+      settles = Math.random() < 0.25;
+    } else if (tier < 0.82) {
+      radius = 1.8 + Math.random() * 1.1;
+      speedY = 32 + Math.random() * 20;
+      opacity = 0.48 + Math.random() * 0.24;
+      swayAmp = 14 + Math.random() * 14;
+      settles = Math.random() < 0.6;
+    } else {
+      radius = 2.9 + Math.random() * 1.6;
+      speedY = 50 + Math.random() * 24;
+      opacity = 0.68 + Math.random() * 0.22;
+      swayAmp = 18 + Math.random() * 16;
+      settles = Math.random() < 0.72;
+    }
+
+    return {
+      x: Math.random() * width,
+      y: scatterY ? Math.random() * height : -radius * 2,
+      radius,
+      speedY,
+      drift: -6 + Math.random() * 16,
+      swayAmp,
+      swaySpeed: 0.45 + Math.random() * 0.75,
+      phase: Math.random() * Math.PI * 2,
+      opacity,
+      settles,
+    };
+  }
+
+  function edgeFactor(
+    index: number,
+    count: number,
+    fullWidth: boolean
+  ): number {
+    if (fullWidth || count <= 2) return 1;
+    // Taper bounded boxes smoothly to zero at both corners.
+    const taperBuckets = Math.min(6, Math.floor(count / 4));
+    if (taperBuckets <= 0) return 1;
+    const distFromEdge = Math.min(index, count - 1 - index);
+    if (distFromEdge >= taperBuckets) return 1;
+    const t = distFromEdge / taperBuckets;
+    return t * t * (3 - 2 * t);
+  }
+
+  function isFullWidth(rect: DOMRect): boolean {
+    const clientWidth =
+      document.documentElement.clientWidth || window.innerWidth;
+    return rect.width >= clientWidth - 4;
+  }
+
+  function seedLedgeBuckets(
+    count: number,
+    maxHeight: number,
+    seed: number,
+    fullWidth: boolean
+  ): Float32Array {
+    const buckets = new Float32Array(count);
+    // Start with a light uneven dusting so drifts are present immediately and
+    // keep growing as flakes land on them.
+    for (let i = 0; i < count; i++) {
+      const x = i * BUCKET_WIDTH;
+      const wave =
+        0.5 +
+        0.28 * Math.sin(x * 0.015 + seed) +
+        0.16 * Math.sin(x * 0.039 + seed * 2.3) +
+        0.12 * Math.cos(x * 0.083 - seed * 1.7);
+      const base = maxHeight * (0.24 + 0.34 * Math.max(0, Math.min(1, wave)));
+      buckets[i] = base * edgeFactor(i, count, fullWidth);
+    }
+    return buckets;
+  }
+
+  function depositSnow(
+    ledge: Ledge,
+    localX: number,
+    amount: number,
+    fullWidth: boolean
+  ) {
+    const { buckets, maxHeight } = ledge;
+    const count = buckets.length;
+    if (count === 0) return;
+
+    const center = Math.max(
+      0,
+      Math.min(count - 1, Math.floor(localX / BUCKET_WIDTH))
+    );
+    const spread = 3;
+
+    for (let offset = -spread; offset <= spread; offset++) {
+      const idx = center + offset;
+      if (idx < 0 || idx >= count) continue;
+      const weight = Math.exp(-(offset * offset) / 4.5);
+      const cap = maxHeight * edgeFactor(idx, count, fullWidth);
+      if (cap <= 0) continue;
+      const headroom = Math.max(0, 1 - buckets[idx]! / cap);
+      buckets[idx] = Math.min(cap, buckets[idx]! + amount * weight * headroom);
+    }
+
+    // Relax steep local slopes so settled snow forms soft, rounded drifts.
+    const start = Math.max(1, center - spread - 2);
+    const end = Math.min(count - 2, center + spread + 2);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = start; i <= end; i++) {
+        const cur = buckets[i]!;
+        const leftDiff = cur - buckets[i - 1]!;
+        if (leftDiff > MAX_SLOPE) {
+          const shift = (leftDiff - MAX_SLOPE) * 0.35;
+          buckets[i]! -= shift;
+          buckets[i - 1]! += shift;
+        }
+        const rightDiff = cur - buckets[i + 1]!;
+        if (rightDiff > MAX_SLOPE) {
+          const shift = (rightDiff - MAX_SLOPE) * 0.35;
+          buckets[i]! -= shift;
+          buckets[i + 1]! += shift;
+        }
+      }
+    }
+  }
+
+  function drawLedgeSnow(ctx: CanvasRenderingContext2D, ledge: Ledge) {
+    const { buckets, rect, maxHeight } = ledge;
+    const count = buckets.length;
+    if (count < 2) return;
+
+    const fullWidth = isFullWidth(rect);
+    const baseY = rect.top + 0.75;
+    const left = rect.left;
+    const right = rect.right;
+
+    let peak = 0;
+    for (let i = 0; i < count; i++) {
+      if (buckets[i]! > peak) peak = buckets[i]!;
+    }
+    if (peak < 0.4) return;
+
+    const pointX = (i: number) =>
+      i === count - 1 ? right : left + i * BUCKET_WIDTH;
+    const pointY = (i: number) => baseY - buckets[i]!;
+
+    ctx.beginPath();
+    ctx.moveTo(left, baseY + 1);
+    ctx.lineTo(pointX(0), pointY(0));
+
+    for (let i = 0; i < count - 1; i++) {
+      const x0 = pointX(i);
+      const y0 = pointY(i);
+      const x1 = pointX(i + 1);
+      const y1 = pointY(i + 1);
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+    }
+
+    const lastX = pointX(count - 1);
+    const lastY = pointY(count - 1);
+    ctx.lineTo(lastX, lastY);
+    ctx.lineTo(right, baseY + 1);
+    ctx.closePath();
+
+    const gradient = ctx.createLinearGradient(
+      0,
+      baseY - Math.max(peak, maxHeight * 0.5),
+      0,
+      baseY + 1
+    );
+    gradient.addColorStop(0, "rgba(250, 252, 255, 0.96)");
+    gradient.addColorStop(0.55, "rgba(235, 241, 249, 0.92)");
+    gradient.addColorStop(1, "rgba(196, 207, 224, 0.84)");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Subtle crisp top highlight along the crest of the drift.
+    ctx.beginPath();
+    ctx.moveTo(pointX(0), pointY(0));
+    for (let i = 0; i < count - 1; i++) {
+      const x0 = pointX(i);
+      const y0 = pointY(i);
+      const x1 = pointX(i + 1);
+      const y1 = pointY(i + 1);
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+    }
+    ctx.lineTo(lastX, lastY);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    if (fullWidth) return;
+    // Soft shadow lip under bounded cards so the snow sits cleanly on the edge.
+    ctx.fillStyle = "rgba(12, 11, 14, 0.28)";
+    ctx.fillRect(left + 2, baseY + 1, Math.max(0, rect.width - 4), 1.5);
+  }
+
+  function startSnowfall(canvas: HTMLCanvasElement) {
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const ctx = context;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let width = 0;
+    let height = 0;
+    let flakes: Flake[] = [];
+    const ledgesByElement = new Map<HTMLElement, Ledge>();
+    let frameId: number | null = null;
+    let lastTime = 0;
+
+    function targetFlakeCount() {
+      return Math.round(Math.min(115, Math.max(35, (width * height) / 13000)));
+    }
+
+    function syncLedges() {
+      const elements = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-snow-ledge]")
+      );
+      const activeSet = new Set(elements);
+
+      for (const el of ledgesByElement.keys()) {
+        if (!activeSet.has(el)) ledgesByElement.delete(el);
+      }
+
+      for (const el of elements) {
+        if (ledgesByElement.has(el)) continue;
+        const parsedMax = Number(el.dataset.snowMax);
+        const maxHeight =
+          Number.isFinite(parsedMax) && parsedMax > 0
+            ? parsedMax
+            : DEFAULT_MAX_HEIGHT;
+        const rect = el.getBoundingClientRect();
+        const count = Math.max(0, Math.ceil(rect.width / BUCKET_WIDTH) + 1);
+        const seed = Math.random() * Math.PI * 2;
+        const fullWidth = isFullWidth(rect);
+        ledgesByElement.set(el, {
+          el,
+          maxHeight,
+          buckets:
+            count > 1
+              ? seedLedgeBuckets(count, maxHeight, seed, fullWidth)
+              : new Float32Array(0),
+          width: rect.width,
+          seed,
+          rect,
+          visible: false,
+        });
+      }
+    }
+
+    function updateLedgeRects() {
+      for (const ledge of ledgesByElement.values()) {
+        const rect = ledge.el.getBoundingClientRect();
+        ledge.rect = rect;
+        const hasSize = rect.width > 12 && rect.height > 0;
+        ledge.visible =
+          hasSize && rect.top >= -ledge.maxHeight && rect.top <= height + 24;
+
+        if (hasSize && Math.abs(rect.width - ledge.width) >= BUCKET_WIDTH) {
+          const count = Math.ceil(rect.width / BUCKET_WIDTH) + 1;
+          const fullWidth = isFullWidth(rect);
+          if (ledge.buckets.length === 0) {
+            ledge.buckets = seedLedgeBuckets(
+              count,
+              ledge.maxHeight,
+              ledge.seed,
+              fullWidth
+            );
+          } else {
+            // Resample existing snow so resizing preserves accumulated drifts.
+            const next = new Float32Array(count);
+            const oldLast = Math.max(1, ledge.buckets.length - 1);
+            const newLast = Math.max(1, count - 1);
+            for (let i = 0; i < count; i++) {
+              const src = Math.round((i / newLast) * oldLast);
+              next[i] = ledge.buckets[src]! * edgeFactor(i, count, fullWidth);
+            }
+            ledge.buckets = next;
+          }
+          ledge.width = rect.width;
+        }
+      }
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = targetFlakeCount();
+      if (flakes.length === 0) {
+        flakes = Array.from({ length: count }, () =>
+          createFlake(width, height, true)
+        );
+      } else if (flakes.length < count) {
+        while (flakes.length < count) {
+          flakes.push(createFlake(width, height, true));
+        }
+      } else if (flakes.length > count) {
+        flakes.length = count;
+      }
+
+      syncLedges();
+      updateLedgeRects();
+    }
+
+    function draw(now: number) {
+      if (motionQuery.matches || document.hidden) {
+        frameId = null;
+        return;
+      }
+
+      // Clamp frame delta so returning from a background tab doesn't jump flakes.
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
+      lastTime = now;
+      const elapsed = now / 1000;
+
+      updateLedgeRects();
+      const visibleLedges: Ledge[] = [];
+      for (const ledge of ledgesByElement.values()) {
+        if (ledge.visible) visibleLedges.push(ledge);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (const flake of flakes) {
+        const prevY = flake.y;
+        flake.y += flake.speedY * dt;
+        flake.x +=
+          (flake.drift +
+            Math.sin(elapsed * flake.swaySpeed + flake.phase) * flake.swayAmp) *
+          dt;
+
+        let settled = false;
+        if (flake.settles && dt > 0) {
+          for (const ledge of visibleLedges) {
+            const { rect, buckets } = ledge;
+            if (
+              flake.x < rect.left + 2 ||
+              flake.x > rect.right - 2 ||
+              buckets.length === 0
+            ) {
+              continue;
+            }
+            const bucketIdx = Math.max(
+              0,
+              Math.min(
+                buckets.length - 1,
+                Math.floor((flake.x - rect.left) / BUCKET_WIDTH)
+              )
+            );
+            const surfaceY = rect.top - buckets[bucketIdx]!;
+            if (prevY <= surfaceY + 2 && flake.y >= surfaceY) {
+              const fullWidth = isFullWidth(rect);
+              depositSnow(
+                ledge,
+                flake.x - rect.left,
+                flake.radius * 0.55,
+                fullWidth
+              );
+              flake.y = -flake.radius * 2;
+              flake.x = Math.random() * width;
+              settled = true;
+              break;
+            }
+          }
+        }
+
+        if (!settled) {
+          if (flake.y > height + flake.radius * 2) {
+            flake.y = -flake.radius * 2;
+            flake.x = Math.random() * width;
+          }
+          if (flake.x > width + flake.radius * 2) {
+            flake.x = -flake.radius * 2;
+          } else if (flake.x < -flake.radius * 2) {
+            flake.x = width + flake.radius * 2;
+          }
+        }
+
+        if (flake.radius >= 2.6) {
+          const glow = ctx.createRadialGradient(
+            flake.x,
+            flake.y,
+            0,
+            flake.x,
+            flake.y,
+            flake.radius * 1.4
+          );
+          glow.addColorStop(0, `rgba(248, 250, 255, ${flake.opacity})`);
+          glow.addColorStop(
+            0.55,
+            `rgba(243, 239, 232, ${flake.opacity * 0.7})`
+          );
+          glow.addColorStop(1, "rgba(243, 239, 232, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.radius * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(248, 250, 255, ${flake.opacity})`;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (const ledge of visibleLedges) {
+        drawLedgeSnow(ctx, ledge);
+      }
+
+      frameId = window.requestAnimationFrame(draw);
+    }
+
+    function syncRunning() {
+      if (motionQuery.matches || document.hidden) {
+        if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+          frameId = null;
+        }
+        if (motionQuery.matches) {
+          ctx.clearRect(0, 0, width, height);
+        }
+        return;
+      }
+
+      if (frameId === null) {
+        lastTime = 0;
+        frameId = window.requestAnimationFrame(draw);
+      }
+    }
+
+    const observer = new MutationObserver(() => syncLedges());
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    resize();
+    syncRunning();
+
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", syncRunning);
+    motionQuery.addEventListener("change", syncRunning);
+  }
+
+  // Active every year from Dec 24 through Jan 3 in the visitor's local time.
+  function isSnowSeason(now = new Date()): boolean {
+    const month = now.getMonth();
+    const day = now.getDate();
+    return (month === 11 && day >= 24) || (month === 0 && day <= 3);
+  }
+
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    "canvas[data-snowfall]"
+  );
+  if (canvas && isSnowSeason()) {
+    canvas.hidden = false;
+    startSnowfall(canvas);
+  }
+</script>

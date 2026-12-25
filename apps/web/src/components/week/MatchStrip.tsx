@@ -14,6 +14,7 @@ export function MatchStrip({
   return (
     <nav
       aria-label="Matches"
+      data-snow-ledge
       className="border-y border-border bg-background-deep"
     >
       {!matches ? (

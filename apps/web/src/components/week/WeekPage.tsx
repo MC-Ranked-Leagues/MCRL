@@ -249,7 +249,11 @@ function WeekContent() {
 
             {/* Left out when there's no match to show. */}
             {matches?.length !== 0 && (
-              <aside className="sticky top-20 border border-border bg-background-deep p-5 max-md:hidden">
+              <aside
+                data-snow-ledge
+                data-snow-max="10"
+                className="sticky top-20 border border-border bg-background-deep p-5 max-md:hidden"
+              >
                 {!usesSheet && details}
               </aside>
             )}

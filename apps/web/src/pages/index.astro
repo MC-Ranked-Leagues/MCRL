@@ -38,7 +38,10 @@ const textLink =
   "font-semibold underline decoration-muted underline-offset-4 transition-colors hover:decoration-foreground";
 ---
 
-<Layout description="Weekly Minecraft speedrun races against players at your level, for beginners and top runners alike.">
+<Layout
+  snowfall
+  description="Weekly Minecraft speedrun races against players at your level, for beginners and top runners alike."
+>
   <section class="relative overflow-hidden">
     <img
       src="/images/4.webp"
@@ -87,7 +90,10 @@ const textLink =
     </div>
   </section>
 
-  <section class="border-y border-border bg-background-deep py-14 md:py-20">
+  <section
+    data-snow-ledge
+    class="border-y border-border bg-background-deep py-14 md:py-20"
+  >
     <div class="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
       <div>
         <h2 class={heading}>How to join</h2>
